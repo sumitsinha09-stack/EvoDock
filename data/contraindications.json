@@ -1,0 +1,127 @@
+{
+  "contraindications": [
+    {
+      "drug_class": ["nsaid", "ibuprofen", "diclofenac", "naproxen", "aspirin", "indomethacin", "ketorolac", "meloxicam", "celecoxib", "mefenamic acid", "piroxicam", "etoricoxib"],
+      "conditions": ["chronic kidney disease", "renal failure", "kidney disease", "ckd", "renal impairment"],
+      "reason": "NSAIDs reduce renal prostaglandin synthesis and renal blood flow, accelerating CKD progression and risking acute kidney injury.",
+      "severity": "high",
+      "recommendation": "Avoid NSAIDs in renal impairment. Use paracetamol for analgesia. Monitor renal function if NSAID is unavoidable."
+    },
+    {
+      "drug_class": ["nsaid", "ibuprofen", "diclofenac", "naproxen", "aspirin", "indomethacin", "ketorolac"],
+      "conditions": ["peptic ulcer", "gastric ulcer", "duodenal ulcer", "gi bleed", "gastrointestinal bleeding"],
+      "reason": "NSAIDs inhibit COX-1, reducing gastric mucosal prostaglandins, impairing mucosal defence and risking ulcer perforation or haemorrhage.",
+      "severity": "high",
+      "recommendation": "Contraindicated in active peptic ulcer disease. Use paracetamol. If NSAID is essential, co-prescribe a PPI and use lowest dose for shortest duration."
+    },
+    {
+      "drug_class": ["metformin"],
+      "conditions": ["renal failure", "kidney disease", "ckd", "chronic kidney disease", "renal impairment"],
+      "reason": "Metformin is renally cleared. In renal impairment it accumulates, inhibiting hepatic lactate metabolism and causing potentially fatal lactic acidosis.",
+      "severity": "high",
+      "recommendation": "Contraindicated if eGFR <30 mL/min. Reduce dose if eGFR 30-45 mL/min. Stop before surgery or contrast media administration."
+    },
+    {
+      "drug_class": ["beta blocker", "propranolol", "atenolol", "metoprolol", "bisoprolol", "carvedilol", "labetalol"],
+      "conditions": ["asthma", "bronchial asthma", "reactive airway disease"],
+      "reason": "Non-selective beta-blockers cause bronchoconstriction by blocking beta-2 receptors in bronchial smooth muscle, potentially triggering fatal bronchospasm.",
+      "severity": "high",
+      "recommendation": "Avoid non-selective beta-blockers in asthma. Use cardioselective beta-1 blockers (bisoprolol, atenolol) with extreme caution at lowest dose. Monitor respiratory function."
+    },
+    {
+      "drug_class": ["ace inhibitor", "enalapril", "lisinopril", "ramipril", "perindopril", "captopril"],
+      "conditions": ["pregnancy", "bilateral renal artery stenosis"],
+      "reason": "ACE inhibitors cause fetal renal tubular dysplasia, oligohydramnios, and neonatal renal failure in 2nd and 3rd trimesters. Also risk fetopathy.",
+      "severity": "critical",
+      "recommendation": "Absolutely contraindicated in pregnancy. Stop immediately if patient becomes pregnant and switch to a pregnancy-safe antihypertensive (e.g., methyldopa, labetalol)."
+    },
+    {
+      "drug_class": ["warfarin", "acenocoumarol"],
+      "conditions": ["pregnancy"],
+      "reason": "Warfarin crosses the placenta and causes warfarin embryopathy (nasal hypoplasia, stippled epiphyses) in 1st trimester, and fetal haemorrhage throughout.",
+      "severity": "critical",
+      "recommendation": "Contraindicated in pregnancy, especially weeks 6-12. Switch to low molecular weight heparin (e.g., enoxaparin). Seek specialist haematology/obstetric review."
+    },
+    {
+      "drug_class": ["statin", "simvastatin", "atorvastatin", "rosuvastatin", "pravastatin", "lovastatin"],
+      "conditions": ["liver disease", "hepatic impairment", "active hepatitis", "cirrhosis"],
+      "reason": "Statins are hepatically metabolised and can cause drug-induced liver injury. Active liver disease impairs statin clearance, increasing hepatotoxicity risk.",
+      "severity": "high",
+      "recommendation": "Contraindicated in active liver disease. Check baseline LFTs before starting statin. Monitor LFTs periodically. Discontinue if transaminases exceed 3x upper limit of normal."
+    },
+    {
+      "drug_class": ["aminoglycoside", "gentamicin", "amikacin", "tobramycin", "streptomycin"],
+      "conditions": ["renal failure", "kidney disease", "ckd", "chronic kidney disease", "renal impairment"],
+      "reason": "Aminoglycosides are nephrotoxic and accumulate in renal impairment, causing further tubular damage. Combined with existing renal disease, risk of irreversible nephrotoxicity is very high.",
+      "severity": "high",
+      "recommendation": "Use only if no alternative. Adjust dose based on renal function. Monitor drug levels, urine output, and serum creatinine daily. Avoid concurrent nephrotoxins."
+    },
+    {
+      "drug_class": ["fluoroquinolone", "ciprofloxacin", "levofloxacin", "moxifloxacin", "ofloxacin"],
+      "conditions": ["myasthenia gravis"],
+      "reason": "Fluoroquinolones exacerbate neuromuscular blockade by inhibiting acetylcholine release at the neuromuscular junction, potentially causing respiratory failure in myasthenia gravis.",
+      "severity": "critical",
+      "recommendation": "Contraindicated in myasthenia gravis. Choose a safer antibiotic class (e.g., amoxicillin, clindamycin). Inform patient of risk of muscle weakness deterioration."
+    },
+    {
+      "drug_class": ["lithium"],
+      "conditions": ["kidney disease", "renal failure", "ckd", "chronic kidney disease", "renal impairment"],
+      "reason": "Lithium has a narrow therapeutic index and is entirely renally excreted. Renal impairment causes lithium accumulation and toxicity: tremor, encephalopathy, arrhythmia.",
+      "severity": "high",
+      "recommendation": "Use with extreme caution. Reduce dose significantly. Monitor serum lithium levels weekly initially. Ensure adequate hydration. Consider alternative mood stabiliser."
+    },
+    {
+      "drug_class": ["methotrexate"],
+      "conditions": ["liver disease", "hepatic impairment", "cirrhosis", "active hepatitis"],
+      "reason": "Methotrexate is hepatotoxic. Active liver disease impairs methotrexate clearance and combined hepatotoxicity risk is very high.",
+      "severity": "high",
+      "recommendation": "Contraindicated in active liver disease. Check LFTs and liver biopsy in chronic use. Avoid alcohol. Monitor LFTs at each treatment cycle."
+    },
+    {
+      "drug_class": ["aspirin"],
+      "conditions": ["children", "viral illness", "influenza", "chickenpox"],
+      "reason": "Aspirin in children with viral illness can cause Reye's syndrome: fatal hepatic failure and encephalopathy. Mechanism involves mitochondrial dysfunction from salicylates.",
+      "severity": "critical",
+      "recommendation": "Do not use aspirin in children under 16 years for any febrile illness. Use paracetamol or ibuprofen for fever/pain management in children instead."
+    },
+    {
+      "drug_class": ["tramadol"],
+      "conditions": ["epilepsy", "seizure disorder", "convulsions"],
+      "reason": "Tramadol lowers the seizure threshold through its action on serotonergic and noradrenergic pathways. Risk is dose-dependent and increased by drug interactions.",
+      "severity": "high",
+      "recommendation": "Avoid tramadol in patients with epilepsy or at risk of seizures. Use alternative opioids (codeine, morphine). If tramadol is unavoidable, ensure adequate seizure prophylaxis."
+    },
+    {
+      "drug_class": ["corticosteroid", "prednisolone", "dexamethasone", "hydrocortisone", "methylprednisolone", "prednisone"],
+      "conditions": ["diabetes", "type 2 diabetes", "type 1 diabetes", "hyperglycaemia"],
+      "reason": "Corticosteroids cause steroid-induced hyperglycaemia by increasing hepatic gluconeogenesis, reducing insulin sensitivity, and impairing beta-cell function.",
+      "severity": "medium",
+      "recommendation": "Monitor blood glucose closely during corticosteroid therapy. Increase hypoglycaemic medication doses as needed. Prefer lowest effective steroid dose for shortest duration."
+    },
+    {
+      "drug_class": ["nsaid", "ibuprofen", "diclofenac", "naproxen", "aspirin", "indomethacin"],
+      "conditions": ["heart failure", "cardiac failure", "congestive heart failure"],
+      "reason": "NSAIDs cause sodium and fluid retention, reducing renal prostaglandin-mediated vasodilation. This worsens heart failure haemodynamics and may precipitate acute decompensation.",
+      "severity": "high",
+      "recommendation": "Avoid NSAIDs in heart failure. Use paracetamol for analgesia. If NSAID is unavoidable, use lowest dose for shortest duration with close monitoring of fluid status."
+    }
+  ],
+  "drug_class_allergies": {
+    "penicillin": ["amoxicillin", "ampicillin", "flucloxacillin", "piperacillin", "tazobactam", "co-amoxiclav", "amoxicillin-clavulanate", "benzylpenicillin", "phenoxymethylpenicillin", "dicloxacillin", "nafcillin", "oxacillin", "cloxacillin"],
+    "cephalosporin": ["cephalexin", "cefalexin", "cefuroxime", "ceftriaxone", "cefazolin", "cefotaxime", "cefadroxil", "cefprozil", "cefdinir", "ceftazidime", "cefepime", "cefixime"],
+    "sulfonamide": ["sulfamethoxazole", "co-trimoxazole", "trimethoprim-sulfamethoxazole", "sulfadiazine", "sulfasalazine", "sulfacetamide", "mafenide"],
+    "nsaid": ["ibuprofen", "naproxen", "diclofenac", "indomethacin", "ketorolac", "mefenamic acid", "piroxicam", "meloxicam", "celecoxib", "etoricoxib", "aspirin", "nabumetone"],
+    "fluoroquinolone": ["ciprofloxacin", "levofloxacin", "moxifloxacin", "ofloxacin", "norfloxacin", "gemifloxacin", "enoxacin"],
+    "macrolide": ["erythromycin", "azithromycin", "clarithromycin", "roxithromycin", "telithromycin", "spiramycin"],
+    "tetracycline": ["doxycycline", "minocycline", "tetracycline", "oxytetracycline", "demeclocycline", "tigecycline"],
+    "aminoglycoside": ["gentamicin", "amikacin", "tobramycin", "streptomycin", "neomycin", "kanamycin", "netilmicin"],
+    "statin": ["simvastatin", "atorvastatin", "rosuvastatin", "pravastatin", "lovastatin", "fluvastatin", "pitavastatin"],
+    "ace inhibitor": ["enalapril", "lisinopril", "ramipril", "perindopril", "captopril", "quinapril", "fosinopril", "trandolapril", "benazepril"],
+    "beta blocker": ["metoprolol", "atenolol", "bisoprolol", "propranolol", "carvedilol", "labetalol", "nebivolol", "sotalol", "timolol"],
+    "arb": ["losartan", "valsartan", "irbesartan", "candesartan", "olmesartan", "telmisartan", "azilsartan"],
+    "ssri": ["fluoxetine", "sertraline", "paroxetine", "citalopram", "escitalopram", "fluvoxamine"],
+    "opioid": ["morphine", "codeine", "tramadol", "oxycodone", "hydrocodone", "fentanyl", "buprenorphine", "pethidine", "methadone"],
+    "benzodiazepine": ["diazepam", "lorazepam", "alprazolam", "clonazepam", "midazolam", "temazepam", "oxazepam", "nitrazepam"],
+    "corticosteroid": ["prednisolone", "prednisone", "dexamethasone", "hydrocortisone", "methylprednisolone", "betamethasone", "budesonide", "beclomethasone", "fluticasone", "triamcinolone"]
+  }
+}

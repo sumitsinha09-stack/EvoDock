@@ -1,0 +1,10 @@
+{
+  "proposed_medicines": ["Warfarin", "Aspirin", "Amoxicillin", "Ibuprofen"],
+  "patient_history": {
+    "current_medications": ["Amiodarone", "Metformin"],
+    "known_allergies": ["Penicillin"],
+    "conditions": ["chronic kidney disease", "atrial fibrillation"],
+    "age": 72,
+    "weight": 68.5
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "interactions": [
+    {
+      "drug_a": "warfarin",
+      "drug_b": "aspirin",
+      "severity": "high",
+      "mechanism": "Aspirin inhibits platelet aggregation and also displaces warfarin from plasma protein binding sites, elevating free warfarin levels. Combined effect markedly increases bleeding risk.",
+      "clinical_recommendation": "Avoid combination unless benefit clearly outweighs risk (e.g., mechanical heart valves). Monitor INR closely. Use lowest effective aspirin dose. Have reversal agents available.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "ibuprofen",
+      "severity": "high",
+      "mechanism": "NSAIDs inhibit platelet function and can cause GI mucosal damage. Ibuprofen may also displace warfarin from albumin binding, raising free drug concentration.",
+      "clinical_recommendation": "Avoid concurrent use. Substitute paracetamol for analgesia. If NSAID is necessary, use shortest course and lowest dose with close INR monitoring.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "amiodarone",
+      "severity": "high",
+      "mechanism": "Amiodarone inhibits CYP2C9 and CYP3A4, which are responsible for warfarin metabolism, leading to significantly elevated warfarin plasma levels and increased anticoagulation effect.",
+      "clinical_recommendation": "Reduce warfarin dose by 30-50% when starting amiodarone. Monitor INR weekly for first month, then monthly. Effect persists for weeks after amiodarone discontinuation.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "fluconazole",
+      "severity": "high",
+      "mechanism": "Fluconazole is a potent CYP2C9 inhibitor. It significantly reduces warfarin clearance, leading to supratherapeutic anticoagulation and major bleeding risk.",
+      "clinical_recommendation": "Consider alternative antifungal (e.g., topical agents). If fluconazole is necessary, reduce warfarin dose empirically and monitor INR daily until stable.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "carbamazepine",
+      "severity": "high",
+      "mechanism": "Carbamazepine is a potent CYP enzyme inducer. It accelerates warfarin metabolism, dramatically reducing anticoagulation effect and risking thromboembolic events.",
+      "clinical_recommendation": "Increase warfarin dose with frequent INR monitoring when carbamazepine is started or stopped. Consider alternative anticoagulant. Educate patient on clot symptoms.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "simvastatin",
+      "drug_b": "amiodarone",
+      "severity": "high",
+      "mechanism": "Amiodarone inhibits CYP3A4, reducing simvastatin metabolism and increasing plasma statin concentrations, raising the risk of myopathy and rhabdomyolysis.",
+      "clinical_recommendation": "Do not exceed simvastatin 20 mg/day when used with amiodarone. Consider switching to pravastatin or rosuvastatin, which are less affected by CYP3A4 inhibition.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "simvastatin",
+      "drug_b": "clarithromycin",
+      "severity": "high",
+      "mechanism": "Clarithromycin is a strong CYP3A4 inhibitor. It substantially increases simvastatin AUC (up to 10-fold), causing myopathy and potentially fatal rhabdomyolysis.",
+      "clinical_recommendation": "Withhold simvastatin during clarithromycin therapy. Use azithromycin as antibiotic alternative, or switch to pravastatin which is not CYP3A4 metabolised.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "metformin",
+      "drug_b": "alcohol",
+      "severity": "medium",
+      "mechanism": "Both metformin and alcohol inhibit hepatic lactate metabolism. Combined use, especially with binge drinking, increases the risk of life-threatening lactic acidosis.",
+      "clinical_recommendation": "Advise patient to avoid excessive alcohol consumption. Withhold metformin before procedures involving contrast media or excessive alcohol use.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "digoxin",
+      "drug_b": "amiodarone",
+      "severity": "high",
+      "mechanism": "Amiodarone inhibits P-glycoprotein and reduces renal clearance of digoxin, raising digoxin plasma concentrations. Both drugs also slow AV conduction, risking complete heart block.",
+      "clinical_recommendation": "Reduce digoxin dose by 50% when amiodarone is initiated. Monitor digoxin levels and ECG closely. Watch for toxicity signs: nausea, visual disturbances, arrhythmias.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "lithium",
+      "drug_b": "ibuprofen",
+      "severity": "high",
+      "mechanism": "NSAIDs reduce renal prostaglandin synthesis, decreasing renal blood flow and lithium clearance. This raises serum lithium levels and risks toxicity.",
+      "clinical_recommendation": "Avoid NSAID use in lithium-treated patients. Use paracetamol for pain relief. If NSAID is unavoidable, monitor lithium levels frequently and reduce lithium dose.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "lithium",
+      "drug_b": "diclofenac",
+      "severity": "high",
+      "mechanism": "Diclofenac reduces renal prostaglandin synthesis and lithium excretion, leading to lithium toxicity. Effect occurs within days of NSAID initiation.",
+      "clinical_recommendation": "Avoid concurrent use. Monitor serum lithium levels within 5 days of any NSAID co-prescription. Educate patient on lithium toxicity symptoms: tremor, confusion, polyuria.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "methotrexate",
+      "drug_b": "ibuprofen",
+      "severity": "high",
+      "mechanism": "NSAIDs reduce renal tubular secretion of methotrexate, raising plasma levels. This can lead to severe methotrexate toxicity: bone marrow suppression, mucositis, hepatotoxicity.",
+      "clinical_recommendation": "Avoid concurrent use, particularly at high methotrexate doses. If low-dose methotrexate (e.g., RA), monitor closely. Hydrate well and check renal function before each dose.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "clopidogrel",
+      "drug_b": "omeprazole",
+      "severity": "medium",
+      "mechanism": "Omeprazole inhibits CYP2C19, the enzyme that converts clopidogrel to its active metabolite. This reduces antiplatelet efficacy and may increase cardiovascular event risk.",
+      "clinical_recommendation": "Use pantoprazole instead of omeprazole as it has less CYP2C19 inhibitory activity. Reserve PPI use for patients with high GI bleeding risk on dual antiplatelet therapy.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "tramadol",
+      "drug_b": "sertraline",
+      "severity": "high",
+      "mechanism": "Tramadol inhibits serotonin and norepinephrine reuptake. Combined with SSRIs like sertraline, this creates excessive serotonergic activity, causing serotonin syndrome.",
+      "clinical_recommendation": "Avoid combination. Use alternative analgesics (paracetamol, NSAIDs if appropriate). If tramadol is necessary, start at lowest dose with close monitoring for serotonin syndrome signs.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "ciprofloxacin",
+      "drug_b": "theophylline",
+      "severity": "high",
+      "mechanism": "Ciprofloxacin inhibits CYP1A2, the primary enzyme metabolising theophylline. This can double theophylline plasma concentrations, causing seizures and cardiac arrhythmias.",
+      "clinical_recommendation": "Reduce theophylline dose by 30-50% when ciprofloxacin is co-prescribed. Monitor theophylline levels. Consider alternative antibiotic (e.g., amoxicillin) if possible.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "enalapril",
+      "drug_b": "potassium chloride",
+      "severity": "high",
+      "mechanism": "ACE inhibitors reduce aldosterone secretion and renal potassium excretion. Combined with potassium supplements, dangerous hyperkalaemia can develop causing cardiac arrhythmias.",
+      "clinical_recommendation": "Monitor serum potassium closely. Avoid routine potassium supplementation in patients on ACE inhibitors unless hypokalaemia is documented. Check renal function regularly.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "metformin",
+      "drug_b": "contrast dye",
+      "severity": "medium",
+      "mechanism": "Iodinated contrast media can cause acute kidney injury, reducing metformin clearance. Accumulated metformin inhibits hepatic lactate metabolism, risking lactic acidosis.",
+      "clinical_recommendation": "Withhold metformin 48 hours before and after contrast administration. Check renal function before restarting. Ensure adequate hydration throughout.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "verapamil",
+      "drug_b": "metoprolol",
+      "severity": "high",
+      "mechanism": "Both drugs independently slow AV nodal conduction. Combination can cause severe bradycardia, AV block, and cardiogenic shock, especially in elderly patients.",
+      "clinical_recommendation": "Avoid concurrent IV administration. If oral combination is necessary, use lowest effective doses with close ECG monitoring. Have atropine and pacemaker available.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "rifampicin",
+      "drug_b": "oral contraceptive pill",
+      "severity": "high",
+      "mechanism": "Rifampicin is a potent inducer of CYP3A4 and P-glycoprotein. It dramatically increases oestrogen and progestogen metabolism, rendering the oral contraceptive pill ineffective.",
+      "clinical_recommendation": "Use additional non-hormonal contraception during rifampicin therapy and for 4 weeks after completing treatment. Consider long-acting reversible contraception.",
+      "source_confidence": "high"
+    },
+    {
+      "drug_a": "fluoxetine",
+      "drug_b": "tramadol",
+      "severity": "high",
+      "mechanism": "Fluoxetine (SSRI) combined with tramadol (weak SNRI and opioid) can cause serotonin syndrome through additive serotonergic effects. Risk is dose-dependent.",
+      "clinical_recommendation": "Avoid this combination. If pain management is required, use non-serotonergic analgesics. If combination is unavoidable, monitor for hyperthermia, clonus, agitation, and tachycardia.",
+      "source_confidence": "high"
+    }
+  ]
+}

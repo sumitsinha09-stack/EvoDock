@@ -11,9 +11,11 @@ import logging
 import os
 import re
 import time
+from difflib import get_close_matches
+from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
-from typing import Optional
+from typing import Optional, TypedDict
 
 import httpx
 
@@ -59,20 +61,67 @@ def _normalise(name: str) -> str:
     return name.lower().strip()
 
 
+KNOWN_DRUG_TERMS = sorted(
+    {
+        _normalise(rule["drug_a"])
+        for rule in FALLBACK_INTERACTIONS
+    }
+    | {
+        _normalise(rule["drug_b"])
+        for rule in FALLBACK_INTERACTIONS
+    }
+    | {
+        _normalise(member)
+        for rule in CONTRAINDICATION_RULES
+        for member in rule["drug_class"]
+    }
+    | {
+        _normalise(member)
+        for members in DRUG_CLASS_ALLERGIES.values()
+        for member in members
+    }
+    | {_normalise(class_name) for class_name in DRUG_CLASS_ALLERGIES}
+)
+
+
+@lru_cache(maxsize=2048)
+def _canonicalise_medicine(name: str) -> tuple[str, bool]:
+    """Resolve common misspellings against the known local drug vocabulary."""
+    normalised = _normalise(name)
+    if normalised in KNOWN_DRUG_TERMS:
+        return normalised, False
+
+    matches = get_close_matches(normalised, KNOWN_DRUG_TERMS, n=1, cutoff=0.85)
+    if matches:
+        return matches[0], True
+
+    return normalised, False
+
+
 def _medicines_match(a: str, b: str) -> bool:
     """Check if two drug names refer to the same drug (case-insensitive, partial)."""
-    na, nb = _normalise(a), _normalise(b)
+    na, _ = _canonicalise_medicine(a)
+    nb, _ = _canonicalise_medicine(b)
     return na == nb or na in nb or nb in na
 
 
 def _find_drug_class(drug_name: str) -> list[str]:
     """Return all allergy classes the drug belongs to."""
-    nd = _normalise(drug_name)
+    nd, _ = _canonicalise_medicine(drug_name)
     classes = []
     for cls, members in DRUG_CLASS_ALLERGIES.items():
         if any(_medicines_match(nd, m) for m in members):
             classes.append(cls)
     return classes
+
+
+def _has_possible_drug_name_typos(*drug_groups: list[str]) -> bool:
+    for group in drug_groups:
+        for drug_name in group:
+            _, corrected = _canonicalise_medicine(drug_name)
+            if corrected:
+                return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -153,8 +202,9 @@ def detect_contraindications(
     proposed_medicines: list[str],
     conditions: list[str],
     age: Optional[int],
+    weight: Optional[float] = None,
 ) -> list[ContraindicationAlert]:
-    """Check proposed drugs against patient conditions and age-based contraindications."""
+    """Check proposed drugs against patient conditions and age/weight-based contraindications."""
     alerts: list[ContraindicationAlert] = []
 
     normalised_conditions = [_normalise(c) for c in conditions]
@@ -165,6 +215,10 @@ def detect_contraindications(
         synthetic_conditions.append("children")
     if age is not None and age > 65:
         synthetic_conditions.append("elderly")
+    if weight is not None and weight < 40:
+        synthetic_conditions.append("low body weight")
+    if weight is not None and weight > 120:
+        synthetic_conditions.append("extreme obesity")
 
     for medicine in proposed_medicines:
         nm = _normalise(medicine)
@@ -347,6 +401,11 @@ Analyse ALL pairwise interactions among proposed medicines AND between proposed 
         if not isinstance(data, dict):
             return None
 
+        validation_flags = {
+            "rejected_interactions": 0,
+            "rejected_allergy_alerts": 0,
+        }
+
         # Ensure required top-level keys exist
         data.setdefault("interactions", [])
         data.setdefault("allergy_alerts", [])
@@ -359,13 +418,16 @@ Analyse ALL pairwise interactions among proposed medicines AND between proposed 
         clean_interactions = []
         for item in data.get("interactions", []):
             if not isinstance(item, dict):
+                validation_flags["rejected_interactions"] += 1
                 continue
             
             drug_a = item.get("drug_a")
             drug_b = item.get("drug_b")
             if not isinstance(drug_a, str) or not drug_a.strip():
+                validation_flags["rejected_interactions"] += 1
                 continue
             if not isinstance(drug_b, str) or not drug_b.strip():
+                validation_flags["rejected_interactions"] += 1
                 continue
 
             item["drug_a"] = drug_a.strip()
@@ -385,10 +447,12 @@ Analyse ALL pairwise interactions among proposed medicines AND between proposed 
         clean_allergies = []
         for item in data.get("allergy_alerts", []):
             if not isinstance(item, dict):
+                validation_flags["rejected_allergy_alerts"] += 1
                 continue
             
             medicine = item.get("medicine")
             if not isinstance(medicine, str) or not medicine.strip():
+                validation_flags["rejected_allergy_alerts"] += 1
                 continue
 
             item["medicine"] = medicine.strip()
@@ -408,6 +472,7 @@ Analyse ALL pairwise interactions among proposed medicines AND between proposed 
         if data["overall_risk_level"] not in valid_severities:
             data["overall_risk_level"] = "low"
 
+        data["_validation_flags"] = validation_flags
         return data
 
 
@@ -497,7 +562,133 @@ def _compute_overall_risk(
 _llm_client = LLMClient()
 
 
-async def run_safety_check(request: CheckRequest, cache_hit: bool = False) -> SafetyResponse:
+class InteractionAnalysis(TypedDict):
+    interactions: list[dict]
+    source: str
+    requires_doctor_review: bool
+
+
+def _serialise_interaction_analysis(
+    interactions: list[DrugInteraction],
+    source: str,
+    requires_doctor_review: bool,
+) -> InteractionAnalysis:
+    return {
+        "interactions": [interaction.model_dump() for interaction in interactions],
+        "source": source,
+        "requires_doctor_review": requires_doctor_review,
+    }
+
+
+def _deserialise_interaction_analysis(
+    analysis: InteractionAnalysis | dict,
+) -> tuple[list[DrugInteraction], str, bool]:
+    interactions: list[DrugInteraction] = []
+    for item in analysis.get("interactions", []):
+        try:
+            interactions.append(DrugInteraction(**item))
+        except Exception:
+            logger.warning("Skipping invalid cached interaction payload: %s", item)
+
+    source = analysis.get("source", "fallback")
+    if source not in {"llm", "fallback"}:
+        source = "fallback"
+
+    return interactions, source, bool(analysis.get("requires_doctor_review", False))
+
+
+def _needs_weight_based_review(proposed_medicines: list[str], weight: Optional[float]) -> bool:
+    if weight is None:
+        return False
+
+    if weight < 15 or weight > 150:
+        return True
+
+    weight_sensitive_drugs = {
+        "digoxin",
+        "gentamicin",
+        "amikacin",
+        "tobramycin",
+        "streptomycin",
+        "warfarin",
+    }
+    if weight < 40:
+        return any(
+            any(_medicines_match(medicine, sensitive_drug) for sensitive_drug in weight_sensitive_drugs)
+            for medicine in proposed_medicines
+        )
+
+    return False
+
+
+async def resolve_interaction_analysis(request: CheckRequest) -> InteractionAnalysis:
+    """
+    Resolve the cacheable interaction-only analysis. Patient-specific checks are
+    intentionally left out so allergies, conditions, age, and weight are
+    recalculated for every patient even on cache hits.
+    """
+    source = "llm"
+    requires_doctor_review = False
+    llm_result = await _llm_client.query(request)
+
+    if llm_result is not None:
+        validation_flags = llm_result.get("_validation_flags", {})
+        all_input_drugs = request.proposed_medicines + request.patient_history.current_medications
+        raw_interactions = llm_result.get("interactions", [])
+        interactions: list[DrugInteraction] = []
+        llm_response_unusable = validation_flags.get("rejected_interactions", 0) > 0
+
+        for item in raw_interactions:
+            a_matches = any(_medicines_match(item["drug_a"], drug) for drug in all_input_drugs)
+            b_matches = any(_medicines_match(item["drug_b"], drug) for drug in all_input_drugs)
+
+            if not (a_matches and b_matches):
+                llm_response_unusable = True
+                logger.warning("LLM returned interaction with out-of-scope drug names: %s", item)
+                break
+
+            interactions.append(
+                DrugInteraction(
+                    drug_a=item["drug_a"],
+                    drug_b=item["drug_b"],
+                    severity=item["severity"],
+                    mechanism=item["mechanism"],
+                    clinical_recommendation=item["clinical_recommendation"],
+                    source_confidence=item.get("source_confidence", "medium"),
+                )
+            )
+
+        if not llm_response_unusable:
+            requires_doctor_review = bool(llm_result.get("requires_doctor_review", False))
+            if any(interaction.source_confidence == "low" for interaction in interactions):
+                requires_doctor_review = True
+
+            return _serialise_interaction_analysis(
+                interactions=interactions,
+                source=source,
+                requires_doctor_review=requires_doctor_review,
+            )
+
+        logger.warning("LLM response failed validation checks; using fallback interaction dataset")
+
+    source = "fallback"
+    requires_doctor_review = True
+    interactions = check_interactions_fallback(
+        request.proposed_medicines,
+        request.patient_history.current_medications,
+    )
+    return _serialise_interaction_analysis(
+        interactions=interactions,
+        source=source,
+        requires_doctor_review=requires_doctor_review,
+    )
+
+
+async def run_safety_check(
+    request: CheckRequest,
+    cache_hit: bool = False,
+    interaction_analysis: Optional[InteractionAnalysis | dict] = None,
+) -> SafetyResponse:
     """
     Full safety check pipeline:
     1. Try LLM for drug-drug interactions
@@ -507,44 +698,10 @@ async def run_safety_check(request: CheckRequest, cache_hit: bool = False) -> Sa
     5. Return structured SafetyResponse
     """
     start_ms = time.monotonic()
-    source = "llm"
-    requires_doctor_review = False
+    if interaction_analysis is None:
+        interaction_analysis = await resolve_interaction_analysis(request)
 
-    # ----- Step 1: Drug-drug interaction check -----
-    llm_result = await _llm_client.query(request)
-
-    if llm_result is not None:
-        all_input_drugs = request.proposed_medicines + request.patient_history.current_medications
-        raw_interactions = llm_result.get("interactions", [])
-        interactions = []
-        for i in raw_interactions:
-            # Prevent hallucination: ensure LLM drugs match input drugs
-            a_matches = any(_medicines_match(i["drug_a"], d) for d in all_input_drugs)
-            b_matches = any(_medicines_match(i["drug_b"], d) for d in all_input_drugs)
-            
-            if a_matches and b_matches:
-                interactions.append(
-                    DrugInteraction(
-                        drug_a=i["drug_a"],
-                        drug_b=i["drug_b"],
-                        severity=i["severity"],
-                        mechanism=i["mechanism"],
-                        clinical_recommendation=i["clinical_recommendation"],
-                        source_confidence=i.get("source_confidence", "medium"),
-                    )
-                )
-
-        # If LLM returned low-confidence results, flag for review
-        if any(i.source_confidence == "low" for i in interactions):
-            requires_doctor_review = True
-    else:
-        # LLM unavailable → fallback
-        source = "fallback"
-        requires_doctor_review = True
-        interactions = check_interactions_fallback(
-            request.proposed_medicines,
-            request.patient_history.current_medications,
-        )
+    interactions, source, requires_doctor_review = _deserialise_interaction_analysis(interaction_analysis)
 
     # ----- Step 2: Allergy detection (always local, never trust LLM alone) -----
     allergy_alerts = detect_allergy_alerts(
@@ -552,31 +709,12 @@ async def run_safety_check(request: CheckRequest, cache_hit: bool = False) -> Sa
         request.patient_history.known_allergies,
     )
 
-    # Merge LLM allergy alerts if available (deduplicated with local)
-    if llm_result is not None:
-        for la in llm_result.get("allergy_alerts", []):
-            am_matches = any(_medicines_match(la["medicine"], d) for d in request.proposed_medicines)
-            if not am_matches:
-                continue
-
-            already = any(
-                _medicines_match(la["medicine"], a.medicine)
-                for a in allergy_alerts
-            )
-            if not already:
-                allergy_alerts.append(
-                    AllergyAlert(
-                        medicine=la["medicine"],
-                        reason=la["reason"],
-                        severity=la["severity"],
-                    )
-                )
-
     # ----- Step 3: Condition contraindication check (Bonus C) -----
     contraindication_alerts = detect_contraindications(
         request.proposed_medicines,
         request.patient_history.conditions,
         request.patient_history.age,
+        request.patient_history.weight,
     )
 
     # ----- Step 4: Aggregate risk -----
@@ -593,6 +731,12 @@ async def run_safety_check(request: CheckRequest, cache_hit: bool = False) -> Sa
         ))
         or len(request.patient_history.conditions) >= 2
         or any(i.source_confidence == "low" for i in interactions)
+        or _needs_weight_based_review(request.proposed_medicines, request.patient_history.weight)
+        or _has_possible_drug_name_typos(
+            request.proposed_medicines,
+            request.patient_history.current_medications,
+            request.patient_history.known_allergies,
+        )
     ):
         requires_doctor_review = True
 

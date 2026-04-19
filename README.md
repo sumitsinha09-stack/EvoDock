@@ -19,7 +19,7 @@ A FastAPI-based Clinical Drug Safety Engine for Indian clinic-grade hardware. Ch
 | Cost | Free | Per-token API cost |
 | Hallucination profile | Lower on clinical drug names | Higher — will invent plausible-sounding mechanisms |
 
-**Alternatives configured in `.env`:** `meditron` (EPFL, trained on clinical guidelines), `medllama2`, `openbiollm`. Change `LLM_MODEL` in `.env` to switch.
+**Alternatives configured in `.env`:** `meditron` (EPFL, trained on clinical guidelines), `med42`, `openbiollm`. Change `LLM_MODEL` in `.env` to switch.
 
 **Why not GPT-4/Gemini/Claude:** These are explicitly excluded by task requirements. More importantly, they introduce cloud data exposure (patient history leaves the clinic network), incur per-call costs, and their general pre-training produces plausible-but-wrong pharmacological mechanisms — unacceptable in a clinical safety context.
 
@@ -50,17 +50,17 @@ EvoDoc/
 ```
 POST /check
      │
-     ├─ Input validation (Pydantic — negative age, duplicate meds, empty list)
+     ├─ Input validation (Pydantic — negative age, duplicate meds, whitespace-only entries)
      │
      ├─ Cache lookup (deterministic hash of sorted proposed + sorted current meds)
-     │       └─ Cache HIT → return cached result immediately
+     │       └─ Cache HIT → reuse cached interaction analysis, then recompute allergy/condition/age/weight checks for the current patient
      │
      ├─ LLM query (Ollama /api/chat with medical system prompt)
      │       └─ LLM FAIL → fallback to rule-based dataset (20 interactions)
      │
-     ├─ Allergy detection (local — drug-class cross-reactivity, always runs)
+     ├─ Allergy detection (local — drug-class cross-reactivity, always runs, never trusts cache alone)
      │
-     ├─ Contraindication check (drug-condition rules, Bonus C)
+     ├─ Contraindication check (drug-condition and age/weight-derived rules, Bonus C)
      │
      ├─ Risk score computation (0-100, Bonus B)
      │
@@ -79,7 +79,8 @@ POST /check
 
 **Tradeoffs:**
 - In-memory cache is lost on restart. Acceptable for clinic hardware (local server, predictable restart windows). For production, Redis provides persistence and cache sharing across worker processes.
-- Cache key deliberately excludes `patient_history.conditions`, `age`, `weight`, and `allergies` — allergy and contraindication checks always run locally (not cached) since they are cheap and patient-safety critical.
+- The cache stores only the interaction analysis for `proposed_medicines + current_medications`. Allergy alerts, contraindications, age checks, weight checks, and final risk scoring are recomputed for every request so the same drug list cannot leak one patient's history into another patient's response.
+- Common misspellings are fuzzy-matched against the local drug vocabulary. When a likely typo is detected, the engine still produces a result but sets `requires_doctor_review: true`.
 - Cache returns `cache_hit: true` in every cached response.
 
 ---
@@ -133,7 +134,7 @@ Every response includes `patient_risk_score` and `risk_score_breakdown`:
 - Contraindications: up to 25 points
 
 ### Bonus C — Condition Contraindications
-`data/contraindications.json` contains 15 drug-condition rules:
+`data/contraindications.json` contains 17 rules, including age/weight-derived synthetic checks:
 - NSAIDs + kidney disease / peptic ulcer / heart failure
 - Metformin + renal failure
 - ACE inhibitors + pregnancy (critical)
@@ -145,6 +146,8 @@ Every response includes `patient_risk_score` and `risk_score_breakdown`:
 - Lithium + kidney disease
 - Methotrexate + liver disease
 - Aspirin in children (Reye's syndrome, critical)
+- Digoxin + low body weight
+- Aminoglycosides + low body weight / extreme obesity
 - Tramadol + epilepsy
 - Corticosteroids + diabetes
 - NSAIDs + heart failure
@@ -152,10 +155,12 @@ Every response includes `patient_risk_score` and `risk_score_breakdown`:
 ### Bonus D — Performance
 Target: <3 seconds for a 5-medicine list.
 
-**Actual measured processing times (fallback mode, local machine):**
-- 1 medicine: ~2 ms
-- 5 medicines: ~4 ms
-- 10 medicines: ~8 ms
+**Actual measured processing times on this machine (fallback mode, returned `processing_time_ms`, after warm-up):**
+- 1 medicine: 0 ms
+- 5 medicines: 0 ms
+- 10 medicines: 1 ms
+
+The API field is an integer millisecond counter, so very fast local runs round down to `0`. Wall-clock execution stays in the low single-digit millisecond range in fallback mode on this machine.
 
 LLM mode times depend on hardware. With BioMistral Q4 on CPU (Apple M-series):
 - 5-medicine list: ~8–15 seconds (CPU inference)

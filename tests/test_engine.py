@@ -10,12 +10,15 @@ from pathlib import Path
 from typing import List, Optional
 
 import pytest
+from fastapi.testclient import TestClient
 
 # Ensure project root is on sys.path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import main
 from cache import InMemoryCache
 from engine import (
+    _llm_client,
     check_interactions_fallback,
     compute_risk_score,
     detect_allergy_alerts,
@@ -72,6 +75,17 @@ class TestModelValidation:
         )
         assert len(req.proposed_medicines) == 1
         assert req.proposed_medicines[0] == "Aspirin"
+
+    @pytest.mark.asyncio
+    async def test_patient_history_lists_deduplicated(self):
+        history = PatientHistory(
+            current_medications=["Metformin", " metformin "],
+            known_allergies=["Penicillin", "penicillin"],
+            conditions=["CKD", "ckd", "  "],
+        )
+        assert history.current_medications == ["Metformin"]
+        assert history.known_allergies == ["Penicillin"]
+        assert history.conditions == ["CKD"]
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +178,11 @@ class TestFallbackInteractions:
         interactions = check_interactions_fallback(["warfarin", "ASPIRIN"], [])
         assert interactions
 
+    @pytest.mark.asyncio
+    async def test_common_misspellings_still_match(self):
+        interactions = check_interactions_fallback(["Warferin", "Asprin"], [])
+        assert interactions
+
 
 # ---------------------------------------------------------------------------
 # Contraindication tests
@@ -190,6 +209,12 @@ class TestContraindications:
     async def test_beta_blocker_asthma_flagged(self):
         alerts = detect_contraindications(["Metoprolol"], ["asthma"], age=None)
         assert any(a.medicine == "Metoprolol" for a in alerts)
+
+    @pytest.mark.asyncio
+    async def test_digoxin_low_body_weight_flagged(self):
+        alerts = detect_contraindications(["Digoxin"], [], age=None, weight=38)
+        assert any(a.medicine == "Digoxin" for a in alerts)
+        assert any(a.condition == "low body weight" for a in alerts)
 
     @pytest.mark.asyncio
     async def test_no_contraindication_safe_combo(self):
@@ -404,6 +429,86 @@ class TestFullPipelineFallback:
         )
         result = await client.query(req)
         assert result is None  # Should fail gracefully
+
+    @pytest.mark.asyncio
+    async def test_invalid_llm_payload_falls_back_to_rules(self, monkeypatch):
+        async def fake_query(_request):
+            return {
+                "interactions": [
+                    {
+                        "drug_a": "NotARealDrug",
+                        "drug_b": "Aspirin",
+                        "severity": "high",
+                        "mechanism": "bad",
+                        "clinical_recommendation": "bad",
+                        "source_confidence": "high",
+                    }
+                ],
+                "allergy_alerts": [],
+                "safe_to_prescribe": False,
+                "overall_risk_level": "high",
+                "requires_doctor_review": True,
+                "source": "llm",
+            }
+
+        monkeypatch.setattr(_llm_client, "query", fake_query)
+
+        req = self._make_request(["Warfarin", "Aspirin"])
+        result = await run_safety_check(req)
+        assert result.source == "fallback"
+        assert any(i.drug_a == "Warfarin" or i.drug_b == "Warfarin" for i in result.interactions)
+
+
+class TestEndpointCacheBehaviour:
+    def test_cache_hit_recomputes_patient_specific_alerts(self, monkeypatch):
+        async def fake_query(_request):
+            return {
+                "interactions": [],
+                "allergy_alerts": [],
+                "safe_to_prescribe": True,
+                "overall_risk_level": "low",
+                "requires_doctor_review": False,
+                "source": "llm",
+            }
+
+        monkeypatch.setattr(_llm_client, "query", fake_query)
+
+        with TestClient(main.app) as client:
+            first = client.post(
+                "/check",
+                json={
+                    "proposed_medicines": ["Amoxicillin"],
+                    "patient_history": {
+                        "current_medications": ["Warfarin"],
+                        "known_allergies": ["Penicillin"],
+                        "conditions": [],
+                        "age": 45,
+                        "weight": 72,
+                    },
+                },
+            )
+            assert first.status_code == 200
+            first_body = first.json()
+            assert first_body["cache_hit"] is False
+            assert first_body["allergy_alerts"]
+
+            second = client.post(
+                "/check",
+                json={
+                    "proposed_medicines": ["Amoxicillin"],
+                    "patient_history": {
+                        "current_medications": ["Warfarin"],
+                        "known_allergies": [],
+                        "conditions": [],
+                        "age": 45,
+                        "weight": 72,
+                    },
+                },
+            )
+            assert second.status_code == 200
+            second_body = second.json()
+            assert second_body["cache_hit"] is True
+            assert second_body["allergy_alerts"] == []
 
 
 # ---------------------------------------------------------------------------

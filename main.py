@@ -4,7 +4,6 @@ EvoDoc Clinical Drug Safety Engine — FastAPI Application
 
 import logging
 import os
-import time
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -15,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 load_dotenv()
 
 from cache import build_cache
-from engine import run_safety_check
+from engine import resolve_interaction_analysis, run_safety_check
 from models import CheckRequest, SafetyResponse
 
 # ---------------------------------------------------------------------------
@@ -106,8 +105,6 @@ def health():
     ),
 )
 async def check_drug_safety(request: CheckRequest) -> SafetyResponse:
-    t0 = time.monotonic()
-
     if not request.proposed_medicines:
         raise HTTPException(status_code=422, detail="proposed_medicines must not be empty")
 
@@ -117,18 +114,24 @@ async def check_drug_safety(request: CheckRequest) -> SafetyResponse:
     cached = await _cache.get(request.proposed_medicines, current_meds)
     if cached is not None:
         logger.info("Cache HIT for %s", request.proposed_medicines)
-        result = SafetyResponse(**cached)
-        result.cache_hit = True
-        result.processing_time_ms = int((time.monotonic() - t0) * 1000)
-        return result
+        return await run_safety_check(
+            request,
+            cache_hit=True,
+            interaction_analysis=cached,
+        )
 
     logger.info("Cache MISS — running safety check for %s", request.proposed_medicines)
 
     # ----- Run engine -----
-    result = await run_safety_check(request, cache_hit=False)
+    interaction_analysis = await resolve_interaction_analysis(request)
+    result = await run_safety_check(
+        request,
+        cache_hit=False,
+        interaction_analysis=interaction_analysis,
+    )
 
-    # ----- Store in cache (serialise to dict for JSON-safe storage) -----
-    await _cache.set(request.proposed_medicines, current_meds, result.model_dump())
+    # ----- Store only the interaction analysis in cache -----
+    await _cache.set(request.proposed_medicines, current_meds, interaction_analysis)
 
     logger.info(
         "Safety check complete: risk=%s, interactions=%d, allergies=%d, contraindications=%d, source=%s, time=%dms",

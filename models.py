@@ -3,6 +3,28 @@ from typing import List, Optional
 from enum import Enum
 
 
+def _clean_string_list(values: List[str], field_name: str) -> List[str]:
+    cleaned: List[str] = []
+    seen = set()
+
+    for raw_value in values:
+        if not isinstance(raw_value, str):
+            raise ValueError(f"{field_name} entries must be strings")
+
+        value = raw_value.strip()
+        if not value:
+            continue
+
+        lowered = value.lower()
+        if lowered in seen:
+            continue
+
+        seen.add(lowered)
+        cleaned.append(value)
+
+    return cleaned
+
+
 class Severity(str, Enum):
     LOW = "low"
     MEDIUM = "medium"
@@ -23,6 +45,11 @@ class PatientHistory(BaseModel):
     conditions: List[str] = Field(default_factory=list)
     age: Optional[int] = None
     weight: Optional[float] = None  # kg
+
+    @field_validator("current_medications", "known_allergies", "conditions")
+    @classmethod
+    def validate_string_lists(cls, v, info):
+        return _clean_string_list(v, info.field_name)
 
     @field_validator("age")
     @classmethod
@@ -65,18 +92,9 @@ class CheckRequest(BaseModel):
     @field_validator("proposed_medicines")
     @classmethod
     def validate_medicines(cls, v):
-        if not v:
+        cleaned = _clean_string_list(v, "proposed_medicines")
+        if not cleaned:
             raise ValueError("At least one medicine must be provided")
-        cleaned = []
-        seen = set()
-        for med in v:
-            med = med.strip()
-            if not med:
-                continue
-            lower = med.lower()
-            if lower not in seen:
-                seen.add(lower)
-                cleaned.append(med)
         return cleaned
 
 

@@ -85,6 +85,20 @@
       "recommendation": "Do not use aspirin in children under 16 years for any febrile illness. Use paracetamol or ibuprofen for fever/pain management in children instead."
     },
     {
+      "drug_class": ["digoxin"],
+      "conditions": ["low body weight"],
+      "reason": "Low body weight reduces digoxin's volume of distribution and leaves less margin for dosing error, increasing the risk of nausea, visual disturbance, bradyarrhythmia, and life-threatening digoxin toxicity.",
+      "severity": "high",
+      "recommendation": "Use lean-body-weight dosing and start at the lower end of the dose range. Check renal function, ECG, and serum digoxin concentrations early after initiation or dose change."
+    },
+    {
+      "drug_class": ["aminoglycoside", "gentamicin", "amikacin", "tobramycin", "streptomycin"],
+      "conditions": ["low body weight", "extreme obesity"],
+      "reason": "Aminoglycosides require accurate weight-based dosing. Low body weight or extreme obesity increases the risk of misdosing, nephrotoxicity, and ototoxicity if total body weight is used inappropriately.",
+      "severity": "high",
+      "recommendation": "Dose from an appropriate weight scalar (ideal or adjusted body weight as clinically indicated), obtain drug levels early, and monitor renal function and vestibulo-auditory toxicity closely."
+    },
+    {
       "drug_class": ["tramadol"],
       "conditions": ["epilepsy", "seizure disorder", "convulsions"],
       "reason": "Tramadol lowers the seizure threshold through its action on serotonergic and noradrenergic pathways. Risk is dose-dependent and increased by drug interactions.",
